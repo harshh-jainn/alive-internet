@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Alive Internet report</title>
+<style>
+  :root { --bg:#fff; --fg:#111; --muted:#666; --line:#e5e5e5; --bar:#d33; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#15161a; --fg:#eee; --muted:#999; --line:#2a2c33; --bar:#f66; } }
+  body { font: 14px/1.45 -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--fg); max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .muted { color: var(--muted); }
+  input { font: inherit; padding: 6px 8px; width: 100%; box-sizing: border-box; margin: 14px 0; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
+  details { border-top: 1px solid var(--line); padding: 8px 0; }
+  summary { cursor: pointer; display: grid; grid-template-columns: 1fr 60px 160px; gap: 10px; align-items: center; }
+  .bar { height: 8px; background: var(--bar); border-radius: 4px; }
+  .tw { padding: 6px 0 6px 14px; border-left: 2px solid var(--line); margin: 6px 0; white-space: pre-wrap; }
+  .tw a { color: var(--muted); font-size: 12px; }
+  button { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+  <h1>Hidden tweets by author</h1>
+  <div class="muted" id="summary"></div>
+  <input id="q" placeholder="Search authors" />
+  <div id="list"></div>
+  <p><button id="dl">Download full log (JSON)</button> <button id="clear">Clear log</button></p>
+  <script src="report.js"></script>
+</body>
+</html>

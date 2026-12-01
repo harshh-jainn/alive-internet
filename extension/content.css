@@ -1,0 +1,10 @@
+[data-testid="cellInnerDiv"].alive-hide {
+  display: none !important;
+}
+.alive-pending article {
+  filter: blur(6px);
+  opacity: 0.5;
+}
+[data-testid="cellInnerDiv"] article {
+  transition: filter 120ms, opacity 120ms;
+}

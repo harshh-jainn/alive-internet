@@ -1,0 +1,118 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  :root {
+    --bg: #ffffff; --fg: #0f1419; --muted: #6b7280; --line: #e5e7eb; --soft: #f5f6f8; --field: #ffffff;
+    --hide: #e5484d; --hide-soft: #fdecec; --show: #1d9bf0; --show-soft: #e8f5fe; --off: #9ca3af;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15161a; --fg: #eceef1; --muted: #9aa0a8; --line: #2c2f36; --soft: #1e2026; --field: #1b1d22;
+      --hide: #ff6369; --hide-soft: #3a1d20; --show: #4cb4ff; --show-soft: #13283a; --off: #6b7280;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { font: 13px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; width: 380px; margin: 0; color: var(--fg); background: var(--bg); }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
+  header h1 { font-size: 15px; margin: 0; letter-spacing: -0.01em; }
+  .switch { position: relative; width: 38px; height: 22px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: var(--off); border-radius: 999px; cursor: pointer; transition: background .15s; }
+  .switch span::after { content: ""; position: absolute; width: 18px; height: 18px; left: 2px; top: 2px; background: #fff; border-radius: 50%; transition: transform .15s; }
+  .switch input:checked + span { background: var(--show); }
+  .switch input:checked + span::after { transform: translateX(16px); }
+
+  /* filter buttons */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--off); }
+  .chip.hide .dot { background: var(--hide); }
+  .chip.show .dot { background: var(--show); }
+  .chip.off { color: var(--muted); }
+  .chip.sel { border-color: var(--fg); }
+  .chip.new { border-style: dashed; color: var(--muted); font-weight: 500; }
+
+  /* selected filter */
+  .panel { margin: 0 16px; padding: 12px; background: var(--soft); border-radius: 12px; }
+  .name { width: 100%; font: inherit; font-size: 15px; font-weight: 700; border: 0; background: transparent; color: var(--fg); padding: 2px 0; outline: none; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 0 10px; padding: 3px; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; }
+  .seg button { border: 0; background: transparent; padding: 6px 0; border-radius: 6px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .seg button.on[data-mode=off] { background: var(--line); color: var(--fg); }
+  .seg button.on[data-mode=hide] { background: var(--hide-soft); color: var(--hide); }
+  .seg button.on[data-mode=show] { background: var(--show-soft); color: var(--show); }
+  .hint { font-size: 12px; color: var(--muted); margin: -4px 0 8px; }
+  textarea { width: 100%; height: 170px; resize: vertical; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--fg); }
+  .panel-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .link { background: none; border: 0; padding: 0; color: var(--hide); font: inherit; cursor: pointer; }
+
+  .status { display: flex; gap: 14px; padding: 12px 16px 4px; font-size: 12px; color: var(--muted); }
+  .status b { color: var(--fg); font-weight: 600; }
+  #err { color: var(--hide); font-size: 12px; padding: 0 16px; word-break: break-word; }
+
+  details { margin: 8px 16px 0; border-top: 1px solid var(--line); padding-top: 8px; }
+  summary { cursor: pointer; color: var(--muted); font-weight: 600; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸ "; } details[open] summary::before { content: "▾ "; }
+  .field { margin-top: 10px; }
+  .field label { display: block; font-weight: 600; margin-bottom: 4px; }
+  select, input[type=password] { width: 100%; font: inherit; padding: 7px; border: 1px solid var(--line); border-radius: 7px; background: var(--field); color: var(--fg); }
+  input[type=range] { width: 100%; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+
+  footer { display: flex; justify-content: space-between; padding: 12px 16px 14px; font-size: 12px; }
+  footer a { color: var(--show); text-decoration: none; }
+  #saved { color: var(--muted); }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Alive Internet</h1>
+    <label class="switch" title="Enable / disable"><input type="checkbox" id="enabled" /><span></span></label>
+  </header>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="panel" id="panel">
+    <input class="name" id="fname" placeholder="Filter name" />
+    <div class="seg" id="seg">
+      <button data-mode="off">Off</button>
+      <button data-mode="hide">Hide</button>
+      <button data-mode="show">Show only</button>
+    </div>
+    <div class="hint" id="hint"></div>
+    <textarea id="fprompt" placeholder="Describe the tweets this filter matches…"></textarea>
+    <div class="panel-foot"><span id="saved"></span><button class="link" id="del">Delete filter</button></div>
+  </div>
+
+  <div class="status" id="status"></div>
+  <div id="err"></div>
+
+  <details>
+    <summary>Settings</summary>
+    <div class="field">
+      <label for="provider">Model</label>
+      <select id="provider"></select>
+    </div>
+    <div class="field">
+      <label for="key">API key</label>
+      <input type="password" id="key" placeholder="Paste key" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="threshold">Match threshold: <span id="tval"></span></label>
+      <input type="range" id="threshold" min="0.05" max="0.95" step="0.05" />
+    </div>
+    <label class="check"><input type="checkbox" id="blurPending" /> Blur tweets until checked</label>
+  </details>
+
+  <footer>
+    <a href="report.html" target="_blank">Hidden tweets by author →</a>
+  </footer>
+
+  <script src="providers.js"></script>
+  <script src="settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

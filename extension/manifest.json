@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Alive Internet",
+  "version": "0.1.0",
+  "description": "Filter your X feed with your own prompts: hide what matches, or show only what matches.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://ai-gateway.vercel.sh/*","https://api.sarvam.ai/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html" },
+  "content_scripts": [
+    {
+      "matches": ["https://x.com/*", "https://twitter.com/*"],
+      "js": ["intercept.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://x.com/*", "https://twitter.com/*"],
+      "js": ["settings.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_start"
+    }
+  ]
+}
