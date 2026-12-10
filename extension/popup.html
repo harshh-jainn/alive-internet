@@ -5,12 +5,12 @@
 <style>
   :root {
     --bg: #ffffff; --fg: #0f1419; --muted: #6b7280; --line: #e5e7eb; --soft: #f5f6f8; --field: #ffffff;
-    --hide: #e5484d; --hide-soft: #fdecec; --show: #1d9bf0; --show-soft: #e8f5fe; --off: #9ca3af;
+    --div: #5b3fd6; --div-soft: #f1edff; --hide: #e5484d; --hide-soft: #fdecec; --show: #1d9bf0; --show-soft: #e8f5fe; --off: #9ca3af;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #15161a; --fg: #eceef1; --muted: #9aa0a8; --line: #2c2f36; --soft: #1e2026; --field: #1b1d22;
-      --hide: #ff6369; --hide-soft: #3a1d20; --show: #4cb4ff; --show-soft: #13283a; --off: #6b7280;
+      --div: #a593ff; --div-soft: #262043; --hide: #ff6369; --hide-soft: #3a1d20; --show: #4cb4ff; --show-soft: #13283a; --off: #6b7280;
     }
   }
   * { box-sizing: border-box; }
@@ -65,6 +65,43 @@
   footer { display: flex; justify-content: space-between; padding: 12px 16px 14px; font-size: 12px; }
   footer a { color: var(--show); text-decoration: none; }
   #saved { color: var(--muted); }
+
+  /* Filters / Diverge switch */
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 16px 12px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; }
+  .tabs button { border: 0; background: transparent; padding: 6px 0; border-radius: 6px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .tabs button.on { background: var(--div-soft); color: var(--div); }
+  .tabs button.on[data-view=filters] { background: var(--soft); color: var(--fg); }
+
+  /* Diverge */
+  #divergeView { padding: 0 16px 4px; }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .kicker.live { color: var(--div); }
+  #divergeView h2 { margin: 2px 0 4px; font-size: 18px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .topic { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; cursor: pointer; }
+  .topic.sel { border: 1.5px solid var(--div); background: var(--div-soft); }
+  .topic .row { display: flex; justify-content: space-between; gap: 8px; }
+  .opts { margin-top: 10px; padding: 10px; background: var(--soft); border-radius: 10px; display: grid; gap: 8px; }
+  .opts .row { display: flex; justify-content: space-between; align-items: center; }
+  .pills { display: flex; gap: 4px; }
+  .pill { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-size: 12px; cursor: pointer; }
+  .pill.on { border: 1.5px solid var(--fg); font-weight: 600; }
+  .btn { width: 100%; margin-top: 10px; padding: 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
+  .btn.primary { background: var(--div); border-color: var(--div); color: #fff; }
+  .btn.danger { background: var(--hide-soft); border-color: transparent; color: var(--hide); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btns { display: flex; gap: 8px; }
+  .stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .stats3 div { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .stats3 span { display: block; font-size: 11px; color: var(--muted); }
+  .acts { margin-top: 10px; max-height: 170px; overflow: auto; border-top: 1px solid var(--line); font-size: 12px; }
+  .acts div { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+  .acts time { color: var(--muted); flex: none; width: 38px; }
+  .drift { margin-top: 10px; padding: 10px; background: var(--soft); border-radius: 10px; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 36px; margin-top: 6px; }
+  .bars span { flex: 1; background: var(--div); border-radius: 2px; min-height: 2px; }
+  .bars span.base { background: var(--off); }
 </style>
 </head>
 <body>
@@ -73,6 +110,14 @@
     <label class="switch" title="Enable / disable"><input type="checkbox" id="enabled" /><span></span></label>
   </header>
 
+  <div class="tabs" id="tabs">
+    <button data-view="filters">Filters</button>
+    <button data-view="diverge">Diverge</button>
+  </div>
+
+  <div id="divergeView" style="display:none"></div>
+
+  <div id="filtersView">
   <div class="chips" id="chips"></div>
 
   <div class="panel" id="panel">
@@ -89,6 +134,7 @@
 
   <div class="status" id="status"></div>
   <div id="err"></div>
+  </div>
 
   <details>
     <summary>Settings</summary>
@@ -97,7 +143,7 @@
       <select id="provider"></select>
     </div>
     <div class="field">
-      <label for="key">API key</label>
+      <label for="key" id="keyLabel">API key</label>
       <input type="password" id="key" placeholder="Paste key" autocomplete="off" />
     </div>
     <div class="field">
@@ -114,5 +160,6 @@
   <script src="providers.js"></script>
   <script src="settings.js"></script>
   <script src="popup.js"></script>
+  <script src="diverge-popup.js"></script>
 </body>
 </html>

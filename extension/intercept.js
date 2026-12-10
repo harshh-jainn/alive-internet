@@ -1,7 +1,11 @@
 // Runs in the page (MAIN world) at document_start. Reads X's timeline JSON as it arrives,
 // so tweets are sent for scoring before they render. Never modifies responses.
 (() => {
-  const URL_RE = /\/i\/api\/graphql\/[^/]+\/(HomeTimeline|HomeLatestTimeline|TweetDetail|UserTweets|SearchTimeline|ListLatestTweetsTimeline|Bookmarks|Likes|CommunityTweetsTimeline)/;
+  // Old: x.com/i/api/graphql/<hash>/HomeTimeline. Since Dec 2026: api.x.com/graphql/<hash>/HomeTimeline.
+  const URL_RE = /\/graphql\/[^/?]+\/(HomeTimeline|HomeLatestTimeline|TweetDetail|UserTweets|SearchTimeline|ListLatestTweetsTimeline|Bookmarks|Likes|CommunityTweetsTimeline)/;
+
+  // The tweet text was legacy.full_text; X's new API puts it in details.full_text.
+  const fullText = (t) => t?.legacy?.full_text ?? t?.details?.full_text;
 
   function extract(json) {
     const out = [];
@@ -13,23 +17,23 @@
         for (const x of o) walk(x, depth + 1);
         return;
       }
-      if (o.promotedMetadata && o.tweet_results?.result) {
+      if ((o.promotedMetadata || o.promoted_metadata) && o.tweet_results?.result) {
         const r = o.tweet_results.result;
         const id = r.rest_id || r.tweet?.rest_id;
         if (id) adIds.add(id);
       }
       const t = o.__typename === "TweetWithVisibilityResults" ? o.tweet : o;
-      if (t && t.rest_id && t.legacy && typeof t.legacy.full_text === "string" && !seen.has(t.rest_id)) {
+      if (t && t.rest_id && typeof fullText(t) === "string" && !seen.has(t.rest_id)) {
         seen.add(t.rest_id);
         const note = t.note_tweet?.note_tweet_results?.result?.text;
         const user = t.core?.user_results?.result;
         const author = user?.core?.screen_name || user?.legacy?.screen_name || "";
-        let text = note || t.legacy.full_text;
-        const quoted = t.quoted_status_result?.result;
+        let text = note || fullText(t);
+        const quoted = (t.quoted_status_result || t.quoted_tweet_results)?.result;
         const qt = quoted?.tweet || quoted;
-        if (qt?.legacy?.full_text) text += `\n\n[quoting] ${qt.note_tweet?.note_tweet_results?.result?.text || qt.legacy.full_text}`;
+        if (typeof fullText(qt) === "string") text += `\n\n[quoting] ${qt.note_tweet?.note_tweet_results?.result?.text || fullText(qt)}`;
         // link cards and X articles: their titles often carry the topic when the tweet text doesn't
-        const bv = t.card?.legacy?.binding_values;
+        const bv = t.card?.legacy?.binding_values || t.card?.binding_values;
         if (Array.isArray(bv)) {
           const get = (k) => bv.find((b) => b.key === k)?.value?.string_value;
           const card = [get("title"), get("description")].filter(Boolean).join(" — ");

@@ -13,6 +13,21 @@ Write a prompt like "anything about AI" or "rage-bait about politics". Each filt
 - **Blur while checking.** Tweets that are still being scored can be blurred until their result comes back.
 - **Report page.** See hidden tweets grouped by author, search them, and export the full log as JSON.
 
+## Diverge mode (experimental)
+
+The **Diverge** tab in the popup pushes your feed toward something new on purpose.
+
+1. **Type what you want more of,** e.g. `whales, deep sea, orcas`. Each comma-separated term becomes a search.
+2. **Pick how hard to push:** Gentle (1 session a day), Normal (up to 3) or Strong (up to 4).
+3. **Sessions.** Outside 23:00–08:00, the extension opens an X tab in the background (logged in as you) and searches one of your terms. The model from Settings scores which posts are good. It opens and reads the best ones, and likes, bookmarks or follows within the daily limits. It backs off if you're using X, and closes the tab when done.
+4. **Ledger.** Every like, bookmark and follow it makes is recorded. Things you had already liked or followed are skipped, so they're never touched.
+5. **Drift.** Every 6 hours the same model checks what share of the tweets you saw in the last 24 hours are about your topic.
+6. **Stop and undo everything** undoes everything in the ledger, about three actions a minute.
+
+It uses the same model and API key as your filters. Chrome has to be open. **Run now** starts a session straight away.
+
+> **Note:** automated likes and follows break X's terms of service, and X may flag or lock an account that does this. Use it knowing that.
+
 ## Install
 
 The extension isn't on the Chrome Web Store, so you load it unpacked:
@@ -39,6 +54,7 @@ You pay your provider for usage. Each batch of up to 20 tweets is one request pe
 
 - Your API key and settings are stored only in Chrome's local extension storage, on your machine.
 - Tweet text, the author's handle and your filter prompt are sent to the provider you chose. Nothing goes anywhere else.
+- Diverge mode sends the posts it finds, and a sample of tweets from your log, to the same provider.
 - The scored-tweet log (used by the report page) stays local. You can clear it from the report page.
 
 ## Settings
@@ -59,8 +75,18 @@ You pay your provider for usage. Each batch of up to 20 tweets is one request pe
 | `providers.js` | Provider endpoints and the request format |
 | `settings.js` | Settings shape, defaults and the starter prompts |
 | `popup.*`, `report.*` | The toolbar popup and the report page |
+| `diverge.js` | Diverge mode: session scheduler, the agent tab, ledger, drift meter, undo |
+| `diverge-popup.js` | The popup's Diverge tab |
 
 No build step and no dependencies. Edit the files, then click reload on `chrome://extensions`.
+
+## Tests
+
+```
+npm test
+```
+
+No dependencies: Node's built-in test runner (Node 20+). The tests load the extension's scripts in a sandbox with a fake `chrome` and a fake X page, so they need no browser or API key. They cover the Diverge agent (caps, ledger, undo, quiet hours, drift), the providers, the content script after an extension reload, and that every file the manifest and pages load exists.
 
 ## Troubleshooting
 

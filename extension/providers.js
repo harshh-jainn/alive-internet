@@ -17,9 +17,9 @@ self.AliveProviders = (() => {
   };
 
   // tweets: [{id, text, author}] -> Map(id -> p)
-  async function scoreBatch(provider, key, prompt, tweets) {
+  async function scoreBatch(provider, key, prompt, tweets, lead = "Criteria for tweets to hide:") {
     const P = PROVIDERS[provider];
-    const state = `Criteria for tweets to hide:\n${prompt}`;
+    const state = `${lead}\n${prompt}`;
     const questions = {};
     tweets.forEach((t, i) => {
       questions["t" + i] = {

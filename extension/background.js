@@ -1,4 +1,4 @@
-importScripts("providers.js", "settings.js");
+importScripts("providers.js", "settings.js", "diverge.js");
 
 const BATCH = 20; // tweets per request
 const FLUSH_MS = 30; // wait this long for more tweets before sending a partial batch
@@ -149,9 +149,17 @@ async function classify(tweet) {
   return { hide, reason };
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+AliveDiverge.init({ getLog, getSettings });
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.type === "classify") {
+    // the Diverge agent's own tab: don't filter it, and keep its tweets out of the feed log
+    if (AliveDiverge.isAgentTab(sender.tab?.id)) return reply({ skip: true });
     classify(msg.tweet).then(reply);
+    return true;
+  }
+  if (msg?.type === "diverge") {
+    AliveDiverge.handle(msg).then(reply, (e) => reply({ error: String(e?.message || e) }));
     return true;
   }
   if (msg?.type === "clearLog") {

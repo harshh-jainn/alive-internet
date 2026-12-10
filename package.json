@@ -1,0 +1,8 @@
+{
+  "name": "alive-internet",
+  "private": true,
+  "description": "Chrome extension. No build step and no dependencies; this file only defines the test command.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  }
+}

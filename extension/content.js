@@ -27,6 +27,19 @@
     return false;
   }
 
+  // After an extension reload, this old copy of the script is cut off: every chrome.* call throws.
+  // Stop quietly and leave the page as X drew it.
+  let dead = false;
+  function orphaned(force) {
+    if (!dead && (force || !chrome.runtime?.id)) {
+      dead = true;
+      observer?.disconnect();
+      document.querySelectorAll(".alive-pending, .alive-hide").forEach((el) => el.classList.remove("alive-pending", "alive-hide"));
+    }
+    return dead;
+  }
+  let observer = null;
+
   function request(tweet) {
     if (verdicts.has(tweet.id)) return;
     if (adsHide && tweet.ad) {
@@ -34,10 +47,19 @@
       applyAll(tweet.id, AD);
       return;
     }
-    if (!active) return;
+    if (!active || orphaned()) return;
     verdicts.set(tweet.id, "pending");
-    chrome.runtime
-      .sendMessage({ type: "classify", tweet })
+    let sent;
+    try {
+      sent = chrome.runtime.sendMessage({ type: "classify", tweet });
+    } catch {
+      // the extension was reloaded under this tab: sendMessage throws instead of rejecting
+      verdicts.delete(tweet.id);
+      applyAll(tweet.id, null);
+      orphaned(true);
+      return;
+    }
+    sent
       .then((r) => {
         if (!r || r.skip || r.error) {
           verdicts.delete(tweet.id);
@@ -55,13 +77,14 @@
       });
   }
 
-  // id -> Set of articles currently showing that tweet
+  // id -> articles currently showing that tweet
   function articlesFor(id) {
     return document.querySelectorAll(`article[data-alive-id="${id}"]`);
   }
 
+  // The feed row to hide: old X wrapped each tweet in a cellInnerDiv, new X (Dec 2026) in an <li data-index>.
   function apply(article, v) {
-    const cell = article.closest('[data-testid="cellInnerDiv"]') || article;
+    const cell = article.closest('[data-testid="cellInnerDiv"], li[data-index]') || article;
     cell.classList.toggle("alive-pending", blurPending && v === "pending");
     cell.classList.toggle("alive-hide", !!(v && v !== "pending" && v.hide));
     if (v && v.reason) cell.dataset.aliveReason = v.reason;
@@ -71,35 +94,56 @@
     for (const a of articlesFor(id)) apply(a, v);
   }
 
-  function idOf(article) {
+  // One tweet = one outermost <article>. A quoted tweet is an <article> nested inside it.
+  function posts() {
+    return [...document.querySelectorAll("article")].filter((a) => !a.parentElement?.closest("article"));
+  }
+
+  const STATUS = /^\/([^/?#]+)\/status\/(\d+)\/?$/;
+
+  // -> { id, author } of the tweet itself (not of a tweet it quotes)
+  function ref(article) {
+    // new X: the row is a div[role=link][data-href="/user/status/id"] around the article
+    const m = STATUS.exec(article.closest("[data-href]")?.getAttribute("data-href") || "");
+    if (m) return { author: m[1], id: m[2] };
+    // old X: the timestamp link wraps a <time>
     for (const a of article.querySelectorAll('a[href*="/status/"]')) {
-      if (a.querySelector("time")) return a.getAttribute("href").match(/status\/(\d+)/)?.[1];
+      if (!a.querySelector("time")) continue;
+      const t = STATUS.exec(a.getAttribute("href"));
+      if (t) return { author: t[1], id: t[2] };
+    }
+    // new X without a row link (e.g. a tweet's own page): its first status link outside a quoted tweet
+    for (const a of article.querySelectorAll('a[href*="/status/"]')) {
+      if (a.closest('[data-slot="embedded-tweet-frame"]')) continue;
+      const t = STATUS.exec(a.getAttribute("href"));
+      if (t) return { author: t[1], id: t[2] };
     }
     return null;
   }
 
-  function fromDom(article, id) {
-    const text = [...article.querySelectorAll('[data-testid="tweetText"]')].map((e) => e.innerText).join("\n\n[quoting] ");
+  function fromDom(article, { id, author }) {
+    const text = [...article.querySelectorAll('[data-testid="tweetText"], div[dir="auto"][lang]')].map((e) => e.innerText).join("\n\n[quoting] ");
     if (!text.trim()) return null;
-    const handle = article.querySelector('[data-testid="User-Name"] a[href^="/"]')?.getAttribute("href")?.slice(1) || "";
-    const name = article.querySelector('[data-testid="User-Name"] span')?.innerText || "";
-    return { id, author: handle, name, text };
+    const name = (article.querySelector('[data-testid="User-Name"] span') || article.querySelector(`a[href="/${author}"] div[dir="auto"]`))?.innerText || "";
+    return { id, author, name, text };
   }
 
   function scan() {
-    for (const article of document.querySelectorAll('article[data-testid="tweet"]')) {
-      const id = idOf(article);
-      if (!id) {
+    if (orphaned()) return;
+    for (const article of posts()) {
+      const r = ref(article);
+      if (!r) {
         // promoted tweets often have no timestamp link, so no id: hide them by their Ad label alone
         if (adsHide && isAdArticle(article)) apply(article, AD);
         continue;
       }
+      const id = r.id;
       if (article.dataset.aliveId !== id) article.dataset.aliveId = id; // X recycles nodes
       if (adsHide && !verdicts.has(id) && (known.get(id)?.ad || isAdArticle(article))) {
         verdicts.set(id, AD);
       }
       if (!verdicts.has(id)) {
-        const t = known.get(id) || fromDom(article, id);
+        const t = known.get(id) || fromDom(article, r);
         if (t) request(t);
       }
       apply(article, verdicts.get(id));
@@ -134,7 +178,8 @@
 
   loadSettings().then(() => {
     for (const t of known.values()) request(t);
-    new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+    observer = new MutationObserver(schedule);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
     schedule();
   });
 })();

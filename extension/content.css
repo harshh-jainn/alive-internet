@@ -1,10 +1,12 @@
-[data-testid="cellInnerDiv"].alive-hide {
+/* old X: div[data-testid=cellInnerDiv] per row; new X (Dec 2026): li[data-index] per row */
+.alive-hide {
   display: none !important;
 }
 .alive-pending article {
   filter: blur(6px);
   opacity: 0.5;
 }
-[data-testid="cellInnerDiv"] article {
+[data-testid="cellInnerDiv"] article,
+li[data-index] article {
   transition: filter 120ms, opacity 120ms;
 }

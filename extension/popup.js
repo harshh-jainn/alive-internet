@@ -108,9 +108,11 @@ $("threshold").oninput = () => {
   $("tval").textContent = s.threshold;
   save();
 };
+const keyLabel = () => ($("keyLabel").textContent = `API key for ${AliveProviders.PROVIDERS[s.provider].label}`);
 $("provider").onchange = () => {
   s.provider = $("provider").value;
   $("key").value = s.keys[s.provider];
+  keyLabel();
   save(true);
 };
 $("key").oninput = () => ((s.keys[s.provider] = $("key").value.trim()), save());
@@ -124,6 +126,7 @@ async function load() {
   $("enabled").checked = s.enabled;
   $("provider").value = s.provider;
   $("key").value = s.keys[s.provider];
+  keyLabel();
   $("threshold").value = s.threshold;
   $("tval").textContent = s.threshold;
   $("blurPending").checked = s.blurPending;

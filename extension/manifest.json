@@ -3,8 +3,8 @@
   "name": "Alive Internet",
   "version": "0.1.0",
   "description": "Filter your X feed with your own prompts: hide what matches, or show only what matches.",
-  "permissions": ["storage"],
-  "host_permissions": ["https://ai-gateway.vercel.sh/*","https://api.sarvam.ai/*"],
+  "permissions": ["storage", "alarms", "scripting"],
+  "host_permissions": ["https://ai-gateway.vercel.sh/*", "https://api.sarvam.ai/*", "https://x.com/*"],
   "background": { "service_worker": "background.js" },
   "action": { "default_popup": "popup.html" },
   "content_scripts": [
